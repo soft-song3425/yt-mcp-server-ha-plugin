@@ -65,6 +65,8 @@ async def test_setup_creates_entities(hass: HomeAssistant, mock_server, config_e
 
     dev = next(iter(er.async_get(hass).entities.values())).device_id
     assert dev is not None
+    # a server before 3.2.0 has no curation fields: no curation entities
+    assert not [e for e in er.async_get(hass).entities.values() if "_auto_" in e.unique_id or "curation" in e.unique_id]
 
 
 async def test_token_never_lands_in_state_or_diagnostics(
@@ -187,3 +189,62 @@ async def test_edge_403_is_not_a_token_problem(
     assert _state(hass, "backlog_items").state == "unavailable"
     assert not [f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth"]
     assert config_entry.state is ConfigEntryState.LOADED
+
+
+def _status_3_2(status_json: dict, attention: list[str]) -> dict:
+    return {
+        **status_json,
+        "version": "3.2.0",
+        "curation_attention": attention,
+        "admin_url": f"{URL}/admin/curation",
+        "auto_mode": "shadow",
+        "auto_sort_mode": "dry",
+        "auto_review_open": 2,
+        "auto_review_oldest_hours": 30.5,
+        "auto_unclassified": 1,
+        "auto_channels_to_confirm": 0,
+        "auto_last_run_age_min": 10,
+        "auto_cost_30d_usd": 0.0071,
+        "auto": {
+            "paused": False,
+            "last_run": {"summary": "shadow: 6 classified (shadow 6)", "error": None},
+            "unclassified_by_playlist": {"New Videos": 1},
+        },
+    }
+
+
+async def test_curation_entities_on_a_3_2_server(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status_json, stats_json, config_entry
+) -> None:
+    s32 = _status_3_2(status_json, ["1 video(s) in Unclassified", "the oldest review item has waited 30 h"])
+    aioclient_mock.get(f"{URL}{STATUS_PATH}", json=s32)
+    aioclient_mock.get(f"{URL}{STATS_PATH}", json=stats_json)
+    await _setup(hass, config_entry)
+
+    att = _state(hass, "curation_attention", "binary_sensor")
+    assert att.state == "on" and att.name == "yt-mcp Curation needs attention"
+    assert att.attributes["items"] == s32["curation_attention"]
+    assert att.attributes["admin_url"] == f"{URL}/admin/curation"
+    # attention is not a server problem
+    assert _state(hass, "problem", "binary_sensor").state == "off"
+
+    rev = _state(hass, "auto_review_open")
+    assert rev.state == "2" and rev.attributes["oldest_hours"] == 30.5
+    unc = _state(hass, "auto_unclassified")
+    assert unc.state == "1" and unc.attributes["by_playlist"] == {"New Videos": 1}
+    assert _state(hass, "auto_review_oldest").state == "30.5"
+    assert _state(hass, "auto_channels_to_confirm").state == "0"
+    assert _state(hass, "auto_mode").state == "shadow"
+    assert _state(hass, "auto_sort_mode").state == "dry"
+    last = _state(hass, "auto_last_run")
+    assert last.state == "2026-10-16T15:20:00+00:00" and last.attributes["summary"].startswith("shadow: 6")
+    assert _state(hass, "auto_cost_30d").state == "0.0071"
+
+    # once the list is empty the binary sensor turns off
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}{STATUS_PATH}", json=_status_3_2(status_json, []))
+    aioclient_mock.get(f"{URL}{STATS_PATH}", json=stats_json)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=6))
+    await hass.async_block_till_done()
+    att = _state(hass, "curation_attention", "binary_sensor")
+    assert att.state == "off" and att.attributes["items"] == []

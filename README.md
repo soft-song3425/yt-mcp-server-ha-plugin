@@ -3,7 +3,9 @@
 Home Assistant integration for a [yt-mcp](https://github.com/soft-song3425/yt-mcp-server)
 server: server health (problems, Google authorisation, poller, backups, quota) and
 playlist analytics (watched and added today, this week and over 30 days, backlog
-and days to empty per playlist and per theme, the last watched video).
+and days to empty per playlist and per theme, the last watched video), and (server
+3.2.0) auto-curation: what is waiting for review, videos in Unclassified, and an
+alert when the playlists need a person.
 
 It reads two read-only JSON endpoints on the server and nothing else. It cannot
 change playlists, call MCP tools or open `/admin`, and it costs no YouTube quota
@@ -11,7 +13,8 @@ change playlists, call MCP tools or open `/admin`, and it costs no YouTube quota
 
 | Server version | What you get |
 | --- | --- |
-| 2.11.0 or newer | everything below |
+| 3.2.0 or newer | everything below |
+| 2.11.0 to 3.1.x | everything except the auto-curation entities |
 | 2.10.x | health entities only (a repair notice says analytics need 2.11.0) |
 | older | not supported (no `/admin/status.json`) |
 
@@ -69,6 +72,24 @@ One service device, **yt-mcp**, with a link to `/admin`.
 | `sensor.yt_mcp_backup_age` | hours since the newest database backup |
 | `sensor.yt_mcp_videos_without_metadata` | videos still waiting for title and channel |
 
+**Auto-curation** (from `status.json`, server 3.2.0 or newer; created only when the
+server reports these fields)
+
+| Entity | Meaning |
+| --- | --- |
+| `binary_sensor.yt_mcp_curation_needs_attention` | on when the server's `YT_MCP_ALERT_*` thresholds say something needs a person (review items waiting, the oldest waiting too long, videos in Unclassified); attributes `items` and `admin_url` (the Curation tab). Not a server problem: `problem` stays off |
+| `sensor.yt_mcp_waiting_for_review` | open review items; attributes `oldest_hours`, `channels_to_confirm` |
+| `sensor.yt_mcp_unclassified_videos` | videos in the auto-curated playlists with no theme; attribute `by_playlist` |
+| `sensor.yt_mcp_oldest_review_item` | hours the oldest open review item has waited |
+| `sensor.yt_mcp_channels_to_confirm` | channels the classifier mapped, waiting for confirmation (diagnostic) |
+| `sensor.yt_mcp_last_classifier_run` | time of the last classifier run, with its `summary` and `error` (diagnostic) |
+| `sensor.yt_mcp_classifier_mode`, `..._scheduled_sort_mode` | off / shadow / on and off / dry run / on (diagnostic) |
+| `sensor.yt_mcp_classifier_cost_30_days` | USD spent on the classifier in 30 days (diagnostic) |
+
+The thresholds are set on the server, all off by default; see the server README,
+"Alerts (3.2.0)". A stale scheduled sort (`YT_MCP_ALERT_SORT_STALE_HOURS`) is a real
+problem and shows on `binary_sensor.yt_mcp_problem` instead.
+
 **Analytics** (from `stats.json`, all tracked playlists; moves between tracked
 playlists are not counted as arrivals)
 
@@ -122,6 +143,25 @@ automation:
         data:
           title: yt-mcp
           message: "{{ state_attr('binary_sensor.yt_mcp_problem', 'problems') | join(', ') }}"
+```
+
+Notify when the playlists need a person, with a link to the Curation tab (server 3.2.0):
+
+```yaml
+automation:
+  - alias: "yt-mcp: curation needs attention"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.yt_mcp_curation_needs_attention
+        to: "on"
+        for: "00:10:00"
+    actions:
+      - action: notify.notify
+        data:
+          title: yt-mcp
+          message: "{{ state_attr('binary_sensor.yt_mcp_curation_needs_attention', 'items') | join('; ') }}"
+          data:
+            url: "{{ state_attr('binary_sensor.yt_mcp_curation_needs_attention', 'admin_url') }}"
 ```
 
 Log every watch to the logbook:

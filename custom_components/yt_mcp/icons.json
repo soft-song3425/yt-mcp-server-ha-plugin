@@ -3,7 +3,8 @@
     "binary_sensor": {
       "google_token": { "default": "mdi:google" },
       "quota_exhausted": { "default": "mdi:gauge-full" },
-      "positioning_review_due": { "default": "mdi:sort", "state": { "on": "mdi:sort-variant-lock-open" } }
+      "positioning_review_due": { "default": "mdi:sort", "state": { "on": "mdi:sort-variant-lock-open" } },
+      "curation_attention": { "default": "mdi:account-alert-outline", "state": { "off": "mdi:account-check-outline" } }
     },
     "sensor": {
       "last_poll": { "default": "mdi:cloud-sync" },
@@ -38,7 +39,15 @@
       "playlist_watched_today": { "default": "mdi:play-circle-outline" },
       "playlist_watched_7d": { "default": "mdi:play-circle" },
       "playlist_days_to_empty": { "default": "mdi:calendar-check" },
-      "theme_items": { "default": "mdi:shape-outline" }
+      "theme_items": { "default": "mdi:shape-outline" },
+      "auto_review_open": { "default": "mdi:clipboard-list-outline" },
+      "auto_unclassified": { "default": "mdi:help-box-outline" },
+      "auto_review_oldest": { "default": "mdi:clipboard-clock-outline" },
+      "auto_channels_to_confirm": { "default": "mdi:account-question-outline" },
+      "auto_last_run": { "default": "mdi:robot-outline" },
+      "auto_mode": { "default": "mdi:robot" },
+      "auto_sort_mode": { "default": "mdi:sort-variant" },
+      "auto_cost_30d": { "default": "mdi:currency-usd" }
     }
   }
 }

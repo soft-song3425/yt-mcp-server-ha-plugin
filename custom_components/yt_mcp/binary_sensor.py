@@ -1,4 +1,5 @@
-"""Binary sensors: overall problem, Google authorisation, quota, positioning review due."""
+"""Binary sensors: overall problem, Google authorisation, quota, positioning review due,
+and (server 3.2.0+) curation needs attention."""
 
 from __future__ import annotations
 
@@ -51,6 +52,16 @@ STATUS_BINARY: tuple[YtMcpBinaryDescription, ...] = (
     ),
 )
 
+# Server 3.2.0+: created only when status.json carries curation_attention.
+CURATION_BINARY: tuple[YtMcpBinaryDescription, ...] = (
+    YtMcpBinaryDescription(
+        key="curation_attention",
+        translation_key="curation_attention",
+        is_on_fn=lambda d: bool(d.get("curation_attention")) if "curation_attention" in d else None,
+        attr_fn=lambda d: {"items": list(d.get("curation_attention") or []), "admin_url": d.get("admin_url")},
+    ),
+)
+
 STATS_BINARY: tuple[YtMcpBinaryDescription, ...] = (
     YtMcpBinaryDescription(
         key="positioning_review_due",
@@ -65,6 +76,8 @@ async def async_setup_entry(
 ) -> None:
     rd = entry.runtime_data
     entities: list[YtMcpBinarySensor] = [YtMcpBinarySensor(rd.status, entry, d) for d in STATUS_BINARY]
+    if "curation_attention" in (rd.status.data or {}):
+        entities += [YtMcpBinarySensor(rd.status, entry, d) for d in CURATION_BINARY]
     if rd.stats is not None:
         entities += [YtMcpBinarySensor(rd.stats, entry, d) for d in STATS_BINARY]
     async_add_entities(entities)

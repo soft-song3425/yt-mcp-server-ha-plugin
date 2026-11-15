@@ -136,6 +136,79 @@ STATUS_SENSORS: tuple[YtMcpSensorDescription, ...] = (
 )
 
 
+def _last_auto_run(d: dict[str, Any]) -> datetime | None:
+    checked, ago = _ts(d.get("checked_at")), d.get("auto_last_run_age_min")
+    if checked is None or ago is None:
+        return None
+    return checked - timedelta(minutes=ago)
+
+
+def _by_playlist(d: dict[str, Any]) -> dict[str, Any]:
+    return dict(_get(d, "auto", "unclassified_by_playlist") or {})
+
+
+# Server 3.2.0+ (auto-curation): created only when status.json carries the flat auto_* fields.
+CURATION_SENSORS: tuple[YtMcpSensorDescription, ...] = (
+    _count(
+        "auto_review_open",
+        lambda d: d.get("auto_review_open"),
+        attr_fn=lambda d: {
+            "oldest_hours": d.get("auto_review_oldest_hours"),
+            "channels_to_confirm": d.get("auto_channels_to_confirm"),
+            "admin_url": d.get("admin_url"),
+        },
+    ),
+    _count(
+        "auto_unclassified",
+        lambda d: d.get("auto_unclassified"),
+        attr_fn=lambda d: {"by_playlist": _by_playlist(d), "admin_url": d.get("admin_url")},
+    ),
+    _hours("auto_review_oldest", lambda d: d.get("auto_review_oldest_hours")),
+    _count(
+        "auto_channels_to_confirm",
+        lambda d: d.get("auto_channels_to_confirm"),
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    YtMcpSensorDescription(
+        key="auto_last_run",
+        translation_key="auto_last_run",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_last_auto_run,
+        attr_fn=lambda d: {
+            "summary": _get(d, "auto", "last_run", "summary"),
+            "error": _get(d, "auto", "last_run", "error"),
+        },
+    ),
+    YtMcpSensorDescription(
+        key="auto_mode",
+        translation_key="auto_mode",
+        device_class=SensorDeviceClass.ENUM,
+        options=["off", "shadow", "on"],
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("auto_mode"),
+        attr_fn=lambda d: {"paused": _get(d, "auto", "paused")},
+    ),
+    YtMcpSensorDescription(
+        key="auto_sort_mode",
+        translation_key="auto_sort_mode",
+        device_class=SensorDeviceClass.ENUM,
+        options=["off", "dry", "on"],
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("auto_sort_mode"),
+    ),
+    YtMcpSensorDescription(
+        key="auto_cost_30d",
+        translation_key="auto_cost_30d",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="USD",
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.get("auto_cost_30d_usd"),
+    ),
+)
+
+
 def _week_attrs(d: dict[str, Any]) -> dict[str, Any]:
     w = d.get("week") or {}
     return {
@@ -308,6 +381,8 @@ async def async_setup_entry(
 ) -> None:
     rd = entry.runtime_data
     entities: list[SensorEntity] = [YtMcpSensor(rd.status, entry, d) for d in STATUS_SENSORS]
+    if "auto_mode" in (rd.status.data or {}):
+        entities += [YtMcpSensor(rd.status, entry, d) for d in CURATION_SENSORS]
     stats = rd.stats
     if stats is None:
         async_add_entities(entities)

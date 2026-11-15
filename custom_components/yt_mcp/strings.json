@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to a yt-mcp server",
-        "description": "Needs yt-mcp 2.10.0 or newer (analytics need 2.11.0). Create the read-only token on the server with `docker compose run --rm yt-mcp python -m ytmcp gen-status-token`, put the hash line in `.env` and restart the container.",
+        "description": "Needs yt-mcp 2.10.0 or newer (analytics need 2.11.0, curation alerts 3.2.0). Create the read-only token on the server with `docker compose run --rm yt-mcp python -m ytmcp gen-status-token`, put the hash line in `.env` and restart the container.",
         "data": {
           "url": "Server URL",
           "token": "Status token",
@@ -77,6 +77,9 @@
       },
       "positioning_review_due": {
         "name": "Positioning review due"
+      },
+      "curation_attention": {
+        "name": "Curation needs attention"
       }
     },
     "sensor": {
@@ -178,6 +181,40 @@
       },
       "theme_items": {
         "name": "{theme} backlog"
+      },
+      "auto_review_open": {
+        "name": "Waiting for review"
+      },
+      "auto_unclassified": {
+        "name": "Unclassified videos"
+      },
+      "auto_review_oldest": {
+        "name": "Oldest review item"
+      },
+      "auto_channels_to_confirm": {
+        "name": "Channels to confirm"
+      },
+      "auto_last_run": {
+        "name": "Last classifier run"
+      },
+      "auto_mode": {
+        "name": "Classifier mode",
+        "state": {
+          "off": "Off",
+          "shadow": "Shadow",
+          "on": "On"
+        }
+      },
+      "auto_sort_mode": {
+        "name": "Scheduled sort mode",
+        "state": {
+          "off": "Off",
+          "dry": "Dry run",
+          "on": "On"
+        }
+      },
+      "auto_cost_30d": {
+        "name": "Classifier cost, 30 days"
       }
     }
   }
