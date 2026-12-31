@@ -36,7 +36,7 @@ flowchart LR
 What goes where:
 - **home-network** covers anything at home (Phil's "anything home related"): the CH house network and servers, Home Assistant, IoT, house services, plus the NC and VA remote sites for now. The repo was `s12-home-network` until 2026-11-22. A symlink `~/claude/s12-home-network` still points to it.
 - **california** covers the CA site at HE Fremont: 172.30.25.0/24 (Backnet), the Airlock VLAN 172.30.24.0/24, the public /26 and /29, xenon/radon, neodymium/iron, the CA switches and ns2. home-network keeps only the home-side view of CA (tunnel end, home firewall rules and aliases) and links to california for the rest.
-- **dns-zones** holds the zones served by ns1/ns2.adns.is (dnscontrol). `main` deploys to the hidden master every minute, so a change to the zones file `dnsconfig.js` goes through a **pull request**. Every other change (docs included) is pushed straight to `main` (Phil, 2026-12-31). Nothing secret may go into this repo.
+- **dns-zones** holds the zones served by ns1/ns2.adns.is (dnscontrol). `main` deploys to the hidden master every minute, so a change to `dnsconfig.js` (the zones), `creds.json` or `.github/workflows/` goes through a **pull request**. Every other change (docs included) is pushed straight to `main` (Phil, 2026-12-31). Nothing secret may go into this repo.
 - **media-tools** holds the dedupe and rename tools. The old `media-dedupe` and `media-rename` repos are retired: never push there or link to them.
 - **yt-mcp-server** is the YouTube MCP server (playlists, theme sort, auto-curation); **yt-mcp-server-ha-plugin** is its Home Assistant integration. Keep the plugin's server-version references in step with the server's releases.
 - **openflights** is Phil's fork of the upstream OpenFlights project. Change upstream files only on a note, and keep fork-only docs apart so upstream merges stay clean.
@@ -90,7 +90,7 @@ Every finding, change/cleanup item and open question carries a site prefix, so i
 - Keep it in sync with every note that changes a host, its address or its access. Agents read it first for "check/patch every host" sweeps.
 
 ### dns-zones
-- Docs changes are pushed straight to `main`, like the other repos. Only `dnsconfig.js` goes through a branch and a pull request, and Phil merges it. `REVIEW.md` is the review list for the imported zones. Keep its checkboxes and item numbers stable.
+- Docs changes are pushed straight to `main`, like the other repos. Only `dnsconfig.js`, `creds.json` and `.github/workflows/` go through a branch and a pull request, and Phil merges it. `REVIEW.md` is the review list for the imported zones. Keep its checkboxes and item numbers stable.
 
 ### media-tools
 - `README.md` gives the overview of both tools. Each tool has `docs/<tool>/README.md`, `usage.md` and `testing.md`. Testing on homeplex is report-only. Phil decides on any delete or rename.
@@ -104,7 +104,7 @@ Every finding, change/cleanup item and open question carries a site prefix, so i
 1. **Receive a note.** Peers send notes with SendMessage. A note should name the change/finding IDs, what changed, UTC times, the checks run, and commit and backup names. If an ID or fact is missing, ask for it.
 2. **Check before committing.** On a local machine the checkouts are shared with other sessions. Never `pull` in them (Phil, 2026-11-26). Before you commit, run `git fetch -q` and `git status -sb`: if the branch is level with `origin/main`, commit and push; if it shows `behind`, stop and ask Phil or the repo manager agent to update the tree. Stage explicit paths only (never `git add -u` or `-A`) and commit only your own files. Never `reset`, `stash` or `checkout` over someone else's uncommitted work. Never push someone else's unpushed commits without Phil's OK. To check a peer's commit without touching the tree, use `git fetch -q` and then `git branch -r --contains <sha>` or `git show origin/main:<file>`.
 3. **Edit** the item file (done log, status), its index row, `HOSTS.md`, and the affected `docs/` pages, all in the same commit. Check the links (relative paths, `../` from `findings/`, `changes/` and `cleanup/`).
-4. **Commit and push** without asking. Phil allows doc pushes without a prompt. Commit messages name the IDs, for example `HN_C-33 done log, HN_F-23, HOSTS: nc-unifi watchdog`. In dns-zones only `dnsconfig.js` goes through a PR. openflights pushes to `master`.
+4. **Commit and push** without asking. Phil allows doc pushes without a prompt. Commit messages name the IDs, for example `HN_C-33 done log, HN_F-23, HOSTS: nc-unifi watchdog`. In dns-zones only `dnsconfig.js`, `creds.json` and the workflows go through a PR. openflights pushes to `master`.
 5. **Ack the peer** in a separate step, after the commit/push output is back. Copy the hash from `git log --oneline -1`. Never send a hash in the same tool batch as the commit, and never guess one.
 
 Confirm with Phil first before: creating repos, changing repo settings, force pushes, workflow runs, and anything outside docs.
@@ -160,6 +160,6 @@ Commit and push all of them. Use a separate worktree (`git worktree add`) if the
 
 A docs agent may run as a Claude Code cloud session with the repos attached (Phil, 2026-12-12):
 - The repos are under `/home/user/<repo>`, each a fresh clone of its own, so no other session shares the tree. A repo missing from the session is attached with `add_repo` and cloned there.
-- Push doc commits straight to the default branch: `git push origin HEAD:main` (`HEAD:master` for openflights), after `git fetch -q` shows the checkout level with it. In dns-zones only `dnsconfig.js` goes through a PR.
+- Push doc commits straight to the default branch: `git push origin HEAD:main` (`HEAD:master` for openflights), after `git fetch -q` shows the checkout level with it. In dns-zones only `dnsconfig.js`, `creds.json` and the workflows go through a PR.
 - Peers find the session with `ListAgents` or by its session ID and send notes with SendMessage; the session works on its own `claude/...` branch, kept level with the default branch.
 - A cloud session can't reply to a session on Phil's computer until Phil allows it once, in person on a trusted device (the card `confirm_repository_trust` shows when the first reply is refused). Replies go with the session service's `send_message` and the peer's session ID. The OK limits the cloud session to Phil's trusted devices for good.
