@@ -97,7 +97,7 @@ Every finding, change/cleanup item and open question carries a site prefix, so i
 
 ### yt-mcp-server and yt-mcp-server-ha-plugin
 - yt-mcp-server: `README.md` is the overview; `docs/` holds `SETUP.md`, `GUIDE.md`, `OPERATIONS.md`, `DEVELOPING.md` and the open design (`DESIGN-4.1-feeds.md`). Built designs and history are not kept in the docs (git history has them). `CHANGELOG.md` is written with each release by the working session; fix its wording only on a note.
-- yt-mcp-server's docs and CHANGELOG are written so the project can be published (Phil, 2026-12-31): no names ("the owner"), GitHub user (`<owner>`), domains (`yt.example.com`), hostnames ("the host"), addresses, personal playlist or channel names, live measurements, or products of Phil's setup (NetBird, CrowdSec, Home Assistant, Proxmox: say "the reverse proxy", "IP-reputation blocking", "home automation", "a backup of the whole host"). Nor which version runs where and since when. `docagent.md` itself is exempt; Phil drops it before publishing.
+- yt-mcp-server's docs and CHANGELOG are written so the project can be published (Phil, 2026-12-31): no names ("the owner"), GitHub user (`<owner>`), domains (`yt.example.com`), hostnames ("the host"), addresses, personal playlist or channel names, live measurements, or products of Phil's setup (NetBird, CrowdSec, Home Assistant, Proxmox: say "the reverse proxy", "IP-reputation blocking", "home automation", "a backup of the whole host"). Nor which version runs where and since when: facts about Phil's own instance (host, URL, NetBird service, live version, backups, playlists) go to home-network `docs/yt-mcp.md`. `docagent.md` itself is exempt; Phil drops it before publishing.
 - The plugin keeps everything in `README.md`.
 
 ## Workflow
